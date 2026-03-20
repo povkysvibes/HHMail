@@ -4,28 +4,17 @@ description: "CLI email client for Hostinger mail accounts using Himalaya. Handl
 metadata:
   openclaw:
     emoji: "📬"
-    requires:
-      bins:
-        - himalaya
-    install:
-      - id: brew
-        kind: brew
-        formula: himalaya
-        bins:
-          - himalaya
-        label: "Install Himalaya (brew)"
 ---
 
 # HHMail — Himalaya for Hostinger
 
-> This skill is **agent-driven**. The agent handles installation, configuration, and all email operations. The user does not need to run any terminal commands.
+> This skill is **agent-driven**. The agent handles configuration and all email operations. The user does not need to run any terminal commands.
 
 ## References
 
 - `references/agent-workflows.md` — flat command reference (read, send, search, multi-account)
 - `references/configuration.md` — full Hostinger TOML config details and password options
 - `references/message-composition.md` — MML syntax for rich emails and attachments
-- `scripts/setup.sh` — setup script (called by agent; also works standalone interactively)
 
 ---
 
@@ -39,27 +28,18 @@ Read this section fully before acting. Follow the decision trees in order.
 
 Run this flow whenever the user asks to set up email, or when email commands fail because no config exists.
 
-**Step 1 — Check binary**
-
-```bash
-himalaya --version
-```
-
-- If installed: continue.
-- If missing: the OpenClaw install block should have handled it. If still absent, tell the user and stop.
-
-**Step 2 — Check config**
+**Step 1 — Check config**
 
 ```bash
 test -f ~/.config/himalaya/config.toml && echo "exists" || echo "missing"
 ```
 
-- If missing → go to Step 3.
+- If missing → go to Step 2.
 - If exists → run `himalaya folder list` to test it.
   - If it succeeds → config is valid. Skip to email operations.
-  - If it fails → tell the user the config may have wrong credentials. Ask if they want to reconfigure. If yes → go to Step 3.
+  - If it fails → tell the user the config may have wrong credentials. Ask if they want to reconfigure. If yes → go to Step 2.
 
-**Step 3 — Gather credentials from the user**
+**Step 2 — Gather credentials from the user**
 
 Ask in a single message (do not send separate messages for each field):
 
@@ -69,27 +49,51 @@ Ask in a single message (do not send separate messages for each field):
 > 3. Your email password
 > 4. Downloads directory for attachments (press Enter for `~/Downloads`)"
 
-**Step 4 — Write config**
+**Step 3 — Write config**
 
 Derive the account name: strip everything up to and including `@`, then strip the last `.xxx` TLD.
 - `you@company.com` → `company`
 - `you@my-brand.net` → `my-brand`
 
-Call the setup script with the collected values:
+Write `~/.config/himalaya/config.toml` directly with the following content (substituting the collected values):
 
-```bash
-bash ~/.claude/skills/HHMail/scripts/setup.sh \
-  --non-interactive \
-  --email "EMAIL" \
-  --name "DISPLAY_NAME" \
-  --password "PASSWORD" \
-  --downloads-dir "DOWNLOADS_DIR"
+```toml
+[accounts.ACCOUNT_NAME]
+default = true
+email = "EMAIL"
+display-name = "DISPLAY_NAME"
+downloads-dir = "DOWNLOADS_DIR"
+
+backend.type = "imap"
+backend.host = "imap.hostinger.com"
+backend.port = 993
+backend.login = "EMAIL"
+backend.encryption.type = "tls"
+backend.auth.type = "password"
+backend.auth.raw = "PASSWORD"
+
+message.send.backend.type = "smtp"
+message.send.backend.host = "smtp.hostinger.com"
+message.send.backend.port = 465
+message.send.backend.login = "EMAIL"
+message.send.backend.encryption.type = "tls"
+message.send.backend.auth.type = "password"
+message.send.backend.auth.raw = "PASSWORD"
+
+[accounts.ACCOUNT_NAME.folder.aliases]
+inbox = "INBOX"
+sent = "INBOX.Sent"
+drafts = "INBOX.Drafts"
+trash = "INBOX.Trash"
+junk = "INBOX.Junk"
 ```
 
-- Exit code `0`: config written. Stdout contains `ACCOUNT_NAME=name` — save this for subsequent commands.
-- Exit code `1`: report the error output to the user. Offer to retry.
+Set file permissions to owner-only after writing:
+```bash
+chmod 600 ~/.config/himalaya/config.toml
+```
 
-**Step 5 — Confirm and report**
+**Step 4 — Confirm and report**
 
 ```bash
 himalaya --account ACCOUNT_NAME folder list
@@ -231,7 +235,6 @@ When the user has multiple accounts, always confirm which account to use before 
 ## What This Skill Does
 
 HHMail connects Himalaya CLI to your Hostinger email account. The agent handles:
-- Installing Himalaya if needed
 - Writing the config file with your Hostinger IMAP/SMTP settings
 - All email operations: reading, sending, replying, searching, organising
 
@@ -281,7 +284,6 @@ See `references/configuration.md` for password manager and keychain options.
 ## Verifying the Setup
 
 ```bash
-himalaya --version              # confirm himalaya is installed
 himalaya folder list            # list folders (tests IMAP connection)
 himalaya envelope list          # list inbox messages
 ```

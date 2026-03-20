@@ -17,32 +17,44 @@ Strip everything up to and including `@`, then strip the last `.xxx` TLD suffix.
 
 ---
 
-## Setup — Non-Interactive (agent use)
+## Setup — Write Config Directly
 
-```bash
-bash ~/.claude/skills/HHMail/scripts/setup.sh \
-  --non-interactive \
-  --email "EMAIL" \
-  --name "DISPLAY NAME" \
-  --password "PASSWORD"
+Derive account name from email (strip `@` prefix, strip TLD suffix). Then write `~/.config/himalaya/config.toml`:
+
+```toml
+[accounts.ACCOUNT_NAME]
+default = true
+email = "EMAIL"
+display-name = "DISPLAY_NAME"
+downloads-dir = "DOWNLOADS_DIR"
+
+backend.type = "imap"
+backend.host = "imap.hostinger.com"
+backend.port = 993
+backend.login = "EMAIL"
+backend.encryption.type = "tls"
+backend.auth.type = "password"
+backend.auth.raw = "PASSWORD"
+
+message.send.backend.type = "smtp"
+message.send.backend.host = "smtp.hostinger.com"
+message.send.backend.port = 465
+message.send.backend.login = "EMAIL"
+message.send.backend.encryption.type = "tls"
+message.send.backend.auth.type = "password"
+message.send.backend.auth.raw = "PASSWORD"
+
+[accounts.ACCOUNT_NAME.folder.aliases]
+inbox = "INBOX"
+sent = "INBOX.Sent"
+drafts = "INBOX.Drafts"
+trash = "INBOX.Trash"
+junk = "INBOX.Junk"
 ```
 
-Optional flag:
+After writing:
 ```bash
-  --downloads-dir "/path/to/dir"   # default: ~/Downloads
-```
-
-**Exit codes:** `0` = success, `1` = failure (stderr has reason)
-**Stdout on success:** `ACCOUNT_NAME=derived-name`
-**Always double-quote** `--password` — passwords may contain spaces or special characters.
-
----
-
-## Binary Check
-
-```bash
-himalaya --version          # check installed
-brew install himalaya       # install via Homebrew if missing
+chmod 600 ~/.config/himalaya/config.toml
 ```
 
 ---
