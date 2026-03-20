@@ -39,17 +39,24 @@ test -f ~/.config/himalaya/config.toml && echo "exists" || echo "missing"
   - If it succeeds → config is valid. Skip to email operations.
   - If it fails → tell the user the config may have wrong credentials. Ask if they want to reconfigure. If yes → go to Step 2.
 
-**Step 2 — Gather credentials from the user**
+**Step 2 — Check the user has a Hostinger email account**
+
+Before asking for credentials, confirm the user already has a Hostinger email address and password. If they don't (e.g. they haven't created an email account yet, or they don't know their password), tell them:
+
+> "You'll need to create a Hostinger email account first. Log in to your Hostinger control panel (hPanel), go to **Emails → Email Accounts**, and create a new email address. Once you have your email address and password, come back and I'll finish the setup."
+
+Do not proceed until the user confirms they have both an email address and a password.
+
+**Step 3 — Gather credentials from the user**
 
 Ask in a single message (do not send separate messages for each field):
 
 > "To set up your Hostinger email, I need:
 > 1. Your email address (e.g. `you@yourdomain.com`)
 > 2. Your display name (shown in the From field)
-> 3. Your email password
-> 4. Downloads directory for attachments (press Enter for `~/Downloads`)"
+> 3. Your email password"
 
-**Step 3 — Write config**
+**Step 4 — Write config**
 
 Derive the account name: strip everything up to and including `@`, then strip the last `.xxx` TLD.
 - `you@company.com` → `company`
@@ -62,7 +69,7 @@ Write `~/.config/himalaya/config.toml` directly with the following content (subs
 default = true
 email = "EMAIL"
 display-name = "DISPLAY_NAME"
-downloads-dir = "DOWNLOADS_DIR"
+downloads-dir = "~/Downloads"
 
 backend.type = "imap"
 backend.host = "imap.hostinger.com"
@@ -93,7 +100,7 @@ Set file permissions to owner-only after writing:
 chmod 600 ~/.config/himalaya/config.toml
 ```
 
-**Step 4 — Confirm and report**
+**Step 5 — Confirm and report**
 
 ```bash
 himalaya --account ACCOUNT_NAME folder list
